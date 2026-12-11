@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agent Live Simulator – โทรนัดหมาย</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f1f5f9;--ink:#0f172a;--mut:#64748b;--line:#e2e8f0;--pri:#6366f1;--amb:#f59e0b}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Sarabun',system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.5}
+button{font-family:inherit}button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #a5b4fc;outline-offset:2px}
+.top{position:sticky;top:0;z-index:20;background:rgba(15,23,42,.94);backdrop-filter:blur(12px);color:#fff;padding:10px 12px 8px;box-shadow:0 8px 24px rgba(15,23,42,.28)}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:8px;max-width:760px;margin:auto}
+.who{display:flex;align-items:center;gap:10px;min-width:0}
+.av{position:relative;width:48px;height:48px;flex:none}
+.avatar-img{width:48px;height:48px;border-radius:50%;background:#1e293b;overflow:hidden;border:2px solid #334155}.avatar-img img,.pe-img{width:100%;height:100%;object-fit:cover;display:block}.pe-img{width:56px;height:56px;border-radius:50%;flex:none;border:2px solid #e2e8f0}
+.avatar-ring{position:absolute;inset:-4px;border-radius:50%;border:3px solid #818cf8;opacity:0;transition:.3s}
+.avatar-ring.speaking{opacity:1;animation:pulse 1.4s infinite ease-in-out}
+@keyframes pulse{0%,100%{transform:scale(.96);box-shadow:0 0 0 0 rgba(129,140,248,.55)}60%{transform:scale(1.04);box-shadow:0 0 0 10px rgba(129,140,248,0)}}
+.wt{min-width:0}
+.customer-name{font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub{display:flex;gap:6px;align-items:center;font-size:11px;color:#94a3b8;flex-wrap:wrap}
+.lvl{background:#334155;color:#e2e8f0;border-radius:99px;padding:1px 8px;font-size:11px;font-weight:700}
+.customer-tag{display:none}@media(min-width:560px){.customer-tag{display:inline}}
+.timer{display:none;color:#a5b4fc}
+.acts{display:flex;gap:6px;align-items:center;flex:none}
+.pill{border:0;border-radius:99px;padding:9px 14px;font-weight:600;font-size:14px;cursor:pointer;color:#fff}
+.go{background:linear-gradient(135deg,#10b981,#059669)}.end{background:linear-gradient(135deg,#f43f5e,#e11d48)}.ghost{background:#1e293b;border:1px solid #334155}
+.icon{display:none;width:38px;height:38px;border-radius:50%;border:0;background:#1e293b;color:#fff;font-size:17px;cursor:pointer}.icon.on{background:var(--amb)}
+.status-box{max-width:760px;margin:8px auto 0;font-size:12px;padding:6px 10px;border-radius:10px;background:#1e293b;color:#cbd5e1}
+.status-box.active{background:rgba(16,185,129,.2);color:#6ee7b7}.status-box.error{background:rgba(244,63,94,.22);color:#fda4af}.status-box.evaluating{background:rgba(245,158,11,.22);color:#fcd34d}
+.page{max-width:760px;margin:0 auto;padding:14px 12px 40px;display:grid;gap:14px}
+.card{background:#fff;border-radius:20px;padding:18px;box-shadow:0 1px 2px rgba(15,23,42,.06),0 8px 24px rgba(15,23,42,.06)}
+.reg-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+.reg-h h3{margin:0;font-size:18px}.reg-h span{font-size:11px;color:#4338ca;background:#eef2ff;padding:3px 10px;border-radius:99px;font-weight:600}
+.rail{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin-bottom:6px;scrollbar-width:none}
+.chip{flex:none;font-size:12px;padding:5px 12px;border-radius:99px;background:#f1f5f9;color:var(--mut);white-space:nowrap;font-weight:600}
+.chip.done{background:#d1fae5;color:#047857}.chip.now{background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff}
+.hint{background:#fffbeb;border-left:4px solid var(--amb);padding:8px 12px;font-size:13px;border-radius:8px;margin:6px 0 10px}
+.empty{padding:26px 10px;text-align:center;color:var(--mut);font-size:14px}
+#regBody label{display:block;font-size:13px;margin:10px 0 3px;color:var(--mut);font-weight:600}
+#regBody input,#regBody select{width:100%;font:inherit;padding:11px 12px;border:1.5px solid var(--line);border-radius:12px;background:#f8fafc}
+#regBody input:focus,#regBody select:focus{border-color:var(--pri);background:#fff}
+ul.ck{list-style:none;padding:0;margin:14px 0 0}
+ul.ck li{padding:8px 12px;border:1.5px solid var(--line);border-radius:12px;margin-bottom:6px;font-size:13px;cursor:pointer}
+ul.ck li.ok{background:#ecfdf5;border-color:#34d399}
+ul.ck li::before{content:"○ "}ul.ck li.ok::before{content:"● ";color:#10b981}
+.legal{background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:10px;font-size:13px;max-height:170px;overflow:auto}
+.btn{background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;border:0;padding:13px 20px;border-radius:14px;font-size:15px;font-weight:700;cursor:pointer;width:100%}
+.nxt{margin-top:12px}
+#regBody table{width:100%;border-collapse:collapse;font-size:13px;margin-bottom:10px}#regBody td,#regBody th{border-bottom:1px solid var(--line);padding:6px;text-align:left}
+.good{color:#059669;font-weight:700}.bad{color:#dc2626;font-weight:700}
+.note{font-size:12px;color:var(--mut);margin-top:8px}
+.eval-card{display:none;padding:18px;background:#fff;border-radius:20px;box-shadow:0 8px 24px rgba(15,23,42,.06)}
+.eval-header{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid var(--line);padding-bottom:10px;margin-bottom:12px}
+.eval-section{margin-bottom:12px}.eval-title{font-weight:700;font-size:14px;margin-bottom:4px}
+.text-green{color:#166534}.text-amber{color:#b45309}.text-red{color:#991b1b}.text-indigo{color:#4338ca}
+.eval-list{margin:0;padding-left:20px;font-size:13px;color:#334155;line-height:1.6}
+.btn-download{background:linear-gradient(135deg,#10b981,#059669);display:none}
+.sheet{position:fixed;inset:0;background:rgba(15,23,42,.55);display:none;align-items:flex-end;justify-content:center;z-index:50}.sheet.open{display:flex}
+.sheet-in{background:#fff;width:100%;max-width:560px;border-radius:24px 24px 0 0;padding:16px 14px 22px;max-height:82vh;overflow:auto}
+.sheet-in h3{margin:0 0 10px;font-size:17px}
+.pcard{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:2px solid var(--line);background:#fff;border-radius:16px;padding:10px 12px;margin-bottom:8px;cursor:pointer}
+.pcard.active{border-color:var(--pri);background:#eef2ff}
+.pe{font-size:30px}.pt{flex:1;display:flex;flex-direction:column;min-width:0}.pt small{color:var(--mut);font-size:12px}
+.pcard .lvl{flex:none}.l-easy{background:#d1fae5!important;color:#047857!important}.l-mid{background:#fef3c7!important;color:#b45309!important}.l-hard{background:#fee2e2!important;color:#b91c1c!important}.l-vhard{background:#7f1d1d!important;color:#fff!important}
+.prog{max-width:760px;margin:8px auto 0}.pbar{height:4px;background:#1e293b;border-radius:4px;overflow:hidden}.pbar i{display:block;height:100%;background:linear-gradient(90deg,#6366f1,#a78bfa);transition:width .3s}.plab{font-size:11px;color:#94a3b8;margin-top:3px}
+.st{border:1.5px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:10px;scroll-margin-top:170px;background:#fff}
+.st-h{display:flex;align-items:center;gap:10px}.st-b{margin-top:8px}
+.num{width:28px;height:28px;border-radius:50%;background:#e2e8f0;color:#64748b;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex:none}
+.st.now{border-color:#6366f1;box-shadow:0 0 0 3px rgba(99,102,241,.12)}.st.now .num{background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff}
+.st.done{background:#f8fafc}.st.done .num{background:#10b981;color:#fff}.st.lock{opacity:.55}
+.fsec{margin-bottom:18px}.fsec h4{margin:0 0 6px;font-size:13px;color:#4338ca;border-bottom:1px solid var(--line);padding-bottom:4px}
+.fgrid{display:grid;gap:2px 10px;grid-template-columns:1fr}@media(min-width:560px){.fgrid{grid-template-columns:1fr 1fr}.fld.full{grid-column:1/-1}}
+#regBody textarea{width:100%;font:inherit;padding:11px 12px;border:1.5px solid var(--line);border-radius:12px;background:#f8fafc;resize:vertical}
+#regBody textarea:focus{border-color:var(--pri);background:#fff}
+.vmsg{font-size:11px;color:#b45309;min-height:14px}
+.fld.ok input,.fld.ok select,.fld.ok textarea{border-color:#10b981;background:#ecfdf5}
+.fld.bad input,.fld.bad select,.fld.bad textarea{border-color:#ef4444;background:#fef2f2}
+details.lg{margin:4px 0 8px}details.lg summary{cursor:pointer;font-size:13px;color:#4338ca;font-weight:600;margin-bottom:6px}
+#sumBody table{width:100%;border-collapse:collapse;font-size:13px}#sumBody td{border-bottom:1px solid var(--line);padding:5px}
+</style>
+</head>
+<body>
+<header class="top">
+ <div class="bar">
+  <div class="who">
+   <div class="av"><div id="avatarRing" class="avatar-ring"></div><div id="avatarImg" class="avatar-img">👨‍⚕️</div></div>
+   <div class="wt"><div id="customerName" class="customer-name"></div>
+    <div class="sub"><span id="customerLevel" class="lvl"></span><span id="customerTag" class="customer-tag"></span><span id="timer" class="timer">⏱ 00:00</span></div></div>
+  </div>
+  <div class="acts">
+   <button id="custBtn" class="pill ghost" onclick="openSheet()">👥 ลูกค้า</button>
+   <button id="muteBtn" class="icon btn-mute" title="ปิดไมค์ชั่วคราว">🎙️</button>
+   <button id="startBtn" class="pill go">📞 โทร</button>
+   <button id="stopBtn" class="pill end" style="display:none">วางสาย</button>
+  </div>
+ </div>
+ <div id="status" class="status-box">สถานะ: พร้อมเชื่อมต่อ</div>
+</header>
+<div id="customerDesc" hidden></div>
+<main class="page">
+ <div id="evalCard" class="eval-card">
+  <div class="eval-header"><h3 style="margin:0;font-size:16px">ผลการประเมิน</h3></div>
+  <div class="eval-section" id="qcBox"></div>
+  <div class="eval-section"><div class="eval-title text-green">💪 จุดแข็ง</div><ul id="strengthsList" class="eval-list"></ul></div>
+  <div class="eval-section"><div class="eval-title text-amber">📌 จุดอ่อน</div><ul id="improvementsList" class="eval-list"></ul></div>
+  <div class="eval-section"><div class="eval-title text-indigo">🎯 คำแนะนำการโค้ช</div><ul id="coachList" class="eval-list"></ul></div>
+ </div>
+ <button id="retryBtn" class="btn" style="display:none;background:#f59e0b">🔄 ลองวิเคราะห์อีกครั้ง</button>
+ <button id="downloadBtn" class="btn btn-download">ดาวน์โหลดผลโค้ช</button>
+</main>
+<div id="sheet" class="sheet" onclick="if(event.target===this)closeSheet()"><div class="sheet-in"><h3>เลือกลูกค้า</h3><div id="personaSelector"></div></div></div>
+
+<script>
+// ===================== CONFIG (แก้ที่เดียว) =====================
+const CONFIG = {
+  liveModel: "models/gemini-3.1-flash-live-preview",
+  evalModel: "gemini-3.6-flash",
+  maxCallSeconds: 600,          // 10 นาที
+  maxAudioBytes: 3 * 1024 * 1024,
+  liveEndpoint: "/api/live",
+  evalEndpoint: "/api/evaluate" 
+};
+
+// ===================== Supabase (ตาราง personas จาก Agent Persona Editor) =====================
+const SUPABASE_URL = "";      // <-- ใส่ URL โปรเจกต์ Supabase ของทีม Agent
+const SUPABASE_ANON_KEY = ""; // <-- ใส่ anon key
+const LEVEL_LABEL={1:"ง่าย",2:"ปานกลาง",3:"ยาก",4:"ยากมาก"};
+const LEVEL_KEY={1:"easy",2:"mid",3:"hard",4:"vhard"};
+const VOICE={Female:"Kore",Male:"Charon"};
+const AGENT_RULES = `
+## กติกาเพิ่มเติม
+- คุณคือคนจริงที่รับโทรศัพท์ ไม่ใช่ AI ห้ามหลุดบทบาท พูดสั้น 1-2 ประโยค แบบคุยโทรศัพท์จริง
+- เมื่อรับสาย พูดทักสั้นๆ แล้วหยุดรอผู้โทรพูด
+- ห้ามสอนหรือเฉลยว่าผู้โทรควรพูดอะไร ห้ามพูดซ้ำประโยคเดิม`;
+let personas = {}, LVL = {};
+const IMG = {};
+async function loadPersonas(){
+  if(!SUPABASE_URL){ updateStatus("ยังไม่ได้ตั้งค่า Supabase (ใส่ SUPABASE_URL และ SUPABASE_ANON_KEY ในโค้ด)","error"); return; }
+  try{
+    const r=await fetch(`${SUPABASE_URL}/rest/v1/personas?active=eq.true&select=*&order=level`,
+      {headers:{apikey:SUPABASE_ANON_KEY,Authorization:`Bearer ${SUPABASE_ANON_KEY}`}});
+    if(!r.ok) throw new Error("HTTP "+r.status);
+    const rows=await r.json(); personas={}; LVL={};
+    rows.forEach(p=>{
+      const id="p"+p.id;
+      personas[id]={ emoji:p.voice==="Male"?"👨":"👩", name:p.name, tag:p.background||"", desc:p.personality||"",
+        level:"ระดับ: "+(LEVEL_LABEL[p.level]||p.level), voice:VOICE[p.voice]||"Kore",
+        instruction:(p.system_prompt||"")+"\n"+AGENT_RULES, evalPrompt:p.eval_prompt||"", qc:p.qc_criteria||[] };
+      LVL[id]=LEVEL_KEY[p.level]||"mid";
+    });
+    const first=Object.keys(personas)[0];
+    if(!first){ updateStatus("ยังไม่มี Persona ที่เปิดใช้งาน ให้เทรนเนอร์เพิ่มในหน้า Editor ก่อน","error"); startBtn.disabled=true; return; }
+    switchPersona(first); updateStatus("พร้อมเชื่อมต่อ");
+  }catch(e){ updateStatus("โหลดรายชื่อลูกค้าไม่สำเร็จ: "+e.message,"error"); }
+}
+
+
+let currentPersona = null;
+const $ = id => document.getElementById(id);
+const startBtn=$('startBtn'), stopBtn=$('stopBtn'), muteBtn=$('muteBtn'), downloadBtn=$('downloadBtn');
+const statusDiv=$('status'), evalCard=$('evalCard'), avatarRing=$('avatarRing'), timerDiv=$('timer');
+
+// ===================== State =====================
+let ws=null, audioCtx=null, micStream=null, workletNode=null, inputAudioCtx=null;
+let nextStartTime=0, apiKey=null, liveToken=null;
+let mediaRecorder=null, audioChunks=[], employeeAudioBase64=null;
+let isCalling=false, evaluating=false, cleaned=true, setupTimeout=null;
+let speakingTimeout=null, playingSources=[], timerId=null, callStart=0;
+let conversationTranscript=[], currentEvaluationData=null, sessionPersona=null;
+
+let T=null, form={}, agentText="", regOn=false, regDone=false;
+
+function log(m){ console.log(`[${new Date().toLocaleTimeString()}] ${m}`); }
+function updateStatus(t,type=''){ statusDiv.textContent=`สถานะ: ${t}`; statusDiv.className=`status-box ${type}`; }
+function setAvatarSpeaking(v){ avatarRing.classList.toggle('speaking', v); }
+function addTranscript(role,text){
+  if(!text) return;
+  const last=conversationTranscript[conversationTranscript.length-1];
+  if(last && last.role===role) last.text+=text; else conversationTranscript.push({role,text});
+}
+function fillList(el, arr){
+  el.textContent='';
+  (arr||[]).forEach(s=>{ const li=document.createElement('li'); li.textContent=s; el.appendChild(li); });
+}
+
+function resetReg(){} function drawRegSummary(){} function idleReg(){}
+
+// ===================== UI ลูกค้า =====================
+function openSheet(){ if(isCalling) return; $('sheet').classList.add('open'); }
+function closeSheet(){ $('sheet').classList.remove('open'); }
+function renderPersonas(){
+  const box=$('personaSelector'); box.textContent='';
+  Object.entries(personas).forEach(([id,p])=>{
+    const b=document.createElement('button');
+    b.className='pcard'+(id===currentPersona?' active':''); b.disabled=isCalling;
+    const pic=IMG[id]?`<img class="pe-img" src="${IMG[id]}" alt="">`:`<span class="pe">${p.emoji}</span>`;
+    b.innerHTML=`${pic}<span class="pt"><b>${p.name}</b><small>${p.tag}</small><small>${p.desc}</small></span><span class="lvl l-${LVL[id]}">${p.level.replace('ระดับ: ','')}</span>`;
+    b.onclick=()=>{ switchPersona(id); closeSheet(); };
+    box.appendChild(b);
+  });
+  const cb=$('custBtn'); if(cb) cb.disabled=isCalling;
+}
+function switchPersona(id){
+  if(isCalling) return;
+  currentPersona=id;
+  const p=personas[id];
+  $('avatarImg').innerHTML=IMG[id]?`<img src="${IMG[id]}" alt="${p.name}">`:p.emoji;
+  $('customerName').textContent=p.name;
+  $('customerTag').textContent=p.tag;
+  $('customerLevel').textContent=p.level;
+  $('customerDesc').textContent=p.desc;
+  renderPersonas();
+}
+
+// ===================== เสียง =====================
+function floatToInt16Base64(f32){
+  const buf=new Int16Array(f32.length);
+  for(let i=0;i<f32.length;i++){ const s=Math.max(-1,Math.min(1,f32[i])); buf[i]=s<0?s*0x8000:s*0x7FFF; }
+  const bytes=new Uint8Array(buf.buffer); let bin='';
+  for(let i=0;i<bytes.length;i+=0x8000) bin+=String.fromCharCode.apply(null, bytes.subarray(i,i+0x8000));
+  return btoa(bin);
+}
+function blobToBase64(blob){
+  return new Promise((res,rej)=>{ const r=new FileReader(); r.onloadend=()=>res(r.result.split(',')[1]); r.onerror=rej; r.readAsDataURL(blob); });
+}
+function stopPlayback(){
+  playingSources.forEach(s=>{ try{s.stop();}catch(e){} });
+  playingSources=[];
+  if(audioCtx) nextStartTime=audioCtx.currentTime;
+  if(speakingTimeout) clearTimeout(speakingTimeout);
+  setAvatarSpeaking(false);
+}
+async function playAudioChunk(b64){
+  if(!audioCtx) return;
+  if(audioCtx.state==='suspended') await audioCtx.resume();
+  try{
+    setAvatarSpeaking(true);
+    if(speakingTimeout) clearTimeout(speakingTimeout);
+    const bin=atob(b64), bytes=new Uint8Array(bin.length);
+    for(let i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
+    const i16=new Int16Array(bytes.buffer), f32=new Float32Array(i16.length);
+    for(let i=0;i<i16.length;i++) f32[i]=i16[i]/32768;
+    const ab=audioCtx.createBuffer(1,f32.length,24000); ab.getChannelData(0).set(f32);
+    const src=audioCtx.createBufferSource(); src.buffer=ab; src.connect(audioCtx.destination);
+    src.onended=()=>{ playingSources=playingSources.filter(s=>s!==src); };
+    if(nextStartTime<audioCtx.currentTime) nextStartTime=audioCtx.currentTime;
+    src.start(nextStartTime); playingSources.push(src);
+    nextStartTime+=ab.duration;
+    speakingTimeout=setTimeout(()=>setAvatarSpeaking(false), Math.max(0,(nextStartTime-audioCtx.currentTime)*1000));
+  }catch(e){ log("Playback error: "+e.message); setAvatarSpeaking(false); }
+}
+
+async function startMicStream(stream){
+  inputAudioCtx=new (window.AudioContext||window.webkitAudioContext)({sampleRate:16000});
+  const src=`class P extends AudioWorkletProcessor{process(i){const c=i[0]&&i[0][0];if(c)this.port.postMessage(c.slice());return true}}registerProcessor('pcm-capture',P)`;
+  const url=URL.createObjectURL(new Blob([src],{type:'application/javascript'}));
+  await inputAudioCtx.audioWorklet.addModule(url);
+  URL.revokeObjectURL(url);
+  const source=inputAudioCtx.createMediaStreamSource(stream);
+  workletNode=new AudioWorkletNode(inputAudioCtx,'pcm-capture');
+  let acc=[], accLen=0;
+  workletNode.port.onmessage=e=>{
+    if(!ws||ws.readyState!==WebSocket.OPEN) return;
+    acc.push(e.data); accLen+=e.data.length;
+    if(accLen<2048) return;
+    const out=new Float32Array(accLen); let o=0;
+    acc.forEach(a=>{ out.set(a,o); o+=a.length; }); acc=[]; accLen=0;
+    ws.send(JSON.stringify({realtimeInput:{audio:{mimeType:"audio/pcm;rate=16000",data:floatToInt16Base64(out)}}}));
+  };
+  source.connect(workletNode);
+}
+
+// ===================== Timer / Mute =====================
+function startTimer(){
+  callStart=Date.now(); timerDiv.style.display='block';
+  timerId=setInterval(()=>{
+    const s=Math.floor((Date.now()-callStart)/1000);
+    timerDiv.textContent=`⏱ ${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')} / ${Math.floor(CONFIG.maxCallSeconds/60)}:00`;
+    if(s>=CONFIG.maxCallSeconds){ log("ครบเวลา ตัดสายอัตโนมัติ"); stopSession(); }
+  },1000);
+}
+muteBtn.onclick=()=>{
+  if(!micStream) return;
+  const t=micStream.getAudioTracks()[0]; t.enabled=!t.enabled;
+  muteBtn.classList.toggle('on',!t.enabled);
+  muteBtn.textContent=t.enabled?'🎙️':'🔇';
+};
+
+// ===================== Session =====================
+async function startSession(){
+  if(isCalling||evaluating) return;
+  updateStatus("กำลังขอสิทธิ์ใช้งานไมโครโฟน...");
+  startBtn.disabled=true; evalCard.style.display="none"; downloadBtn.style.display="none"; $('retryBtn').style.display="none";
+  conversationTranscript=[]; audioChunks=[]; employeeAudioBase64=null; currentEvaluationData=null;
+  sessionPersona=currentPersona; isCalling=true; cleaned=false; renderPersonas();
+  resetReg(LVL[sessionPersona]);
+
+  try{
+    micStream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+    updateStatus("กำลังขอสิทธิ์เชื่อมต่อจากเซิร์ฟเวอร์...");
+    const r=await fetch(CONFIG.liveEndpoint);
+    if(!r.ok) throw new Error(`เรียก ${CONFIG.liveEndpoint} ไม่สำเร็จ (HTTP ${r.status})`);
+    const data=await r.json();
+    apiKey=data.key||null; liveToken=data.token||null;
+    if(!apiKey&&!liveToken) throw new Error("ไม่พบ key/token จากเซิร์ฟเวอร์ (เช็ค GEMINI_API_KEY)");
+
+    audioCtx=new (window.AudioContext||window.webkitAudioContext)({sampleRate:24000});
+    await audioCtx.resume(); nextStartTime=audioCtx.currentTime;
+
+    mediaRecorder=new MediaRecorder(micStream,{audioBitsPerSecond:32000});
+    mediaRecorder.ondataavailable=e=>{ if(e.data.size>0) audioChunks.push(e.data); };
+    mediaRecorder.onstop=async()=>{
+      if(!audioChunks.length){ log("ไม่มีเสียงที่บันทึก ข้ามการประเมิน"); return; }
+      const blob=new Blob(audioChunks,{type:mediaRecorder.mimeType||'audio/webm'});
+      if(blob.size>CONFIG.maxAudioBytes){ updateStatus("ไฟล์เสียงใหญ่เกินไปสำหรับการประเมิน (ลองคุยให้สั้นลง)","error"); return; }
+      employeeAudioBase64=await blobToBase64(blob);
+      evaluateSessionWithAudio(blob.type);
+    };
+
+    const p=personas[sessionPersona];
+    const base="wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1alpha.GenerativeService.";
+    const wsUrl=liveToken
+      ? `${base}BidiGenerateContentConstrained?access_token=${encodeURIComponent(liveToken)}`
+      : `${base}BidiGenerateContent?key=${apiKey}`;
+    ws=new WebSocket(wsUrl);
+
+    setupTimeout=setTimeout(()=>{
+      if(ws&&ws.readyState!==WebSocket.OPEN||!callStart){
+        updateStatus("เชื่อมต่อ AI ไม่สำเร็จ (Timeout) กรุณาลองใหม่","error"); if(ws) ws.close();
+      }
+    },10000);
+
+    ws.onopen=()=>{
+      log(`เชื่อมต่อ Live API สำเร็จ (${p.name})`);
+      updateStatus("ส่งการตั้งค่าไปยัง AI...","active");
+      startBtn.style.display="none"; stopBtn.style.display="block";
+      ws.send(JSON.stringify({setup:{
+        model:CONFIG.liveModel,
+        generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:p.voice}}}},
+        systemInstruction:{parts:[{text:p.instruction}]},
+        inputAudioTranscription:{},
+        outputAudioTranscription:{},
+        contextWindowCompression:{slidingWindow:{}}
+      }}));
+    };
+
+    ws.onmessage=async(event)=>{
+      try{
+        let raw=event.data; if(raw instanceof Blob) raw=await raw.text();
+        const m=JSON.parse(raw);
+        if(m.error){ log("Gemini error: "+JSON.stringify(m.error)); updateStatus("AI ปฏิเสธคำขอ: "+(m.error.message||"ไม่ทราบสาเหตุ"),"error"); return; }
+        if(m.setupComplete){
+          clearTimeout(setupTimeout);
+          updateStatus("กำลังสนทนา (เริ่มโทรขอนัดหมายได้เลย)","active");
+          await startMicStream(micStream);
+          mediaRecorder.start(); muteBtn.style.display="block"; startTimer();
+          log("เริ่มบันทึกเสียงฝั่งพนักงานแล้ว"); return;
+        }
+        const sc=m.serverContent; if(!sc) return;
+        if(sc.interrupted) stopPlayback();
+        if(sc.inputTranscription){ addTranscript("พนักงาน",sc.inputTranscription.text); agentText+=sc.inputTranscription.text||""; }
+        if(sc.outputTranscription) addTranscript(`ลูกค้า (${personas[sessionPersona].name})`,sc.outputTranscription.text);
+        if(sc.modelTurn){
+          for(const part of sc.modelTurn.parts||[]){
+            if(part.inlineData&&part.inlineData.mimeType&&part.inlineData.mimeType.startsWith("audio/pcm"))
+              await playAudioChunk(part.inlineData.data);
+          }
+        }
+      }catch(err){ log("Parse Error: "+err.message); }
+    };
+
+    ws.onerror=()=>{ log("WebSocket error"); updateStatus("เชื่อมต่อ AI ล้มเหลว (ดู Console) กรุณากดเริ่มใหม่","error"); };
+
+    ws.onclose=(ev)=>{
+      clearTimeout(setupTimeout);
+      log(`WebSocket closed: code=${ev.code}, reason=${ev.reason||"-"}`);
+      if(isCalling){
+        let t=ev.reason||`close code ${ev.code}`;
+        if(ev.code===1008||ev.code===1011) t+=" (API key/สิทธิ์ Live API/โควตา มีปัญหา)";
+        else if(ev.code===1006) t+=" (เครือข่ายหลุดหรือ endpoint ปฏิเสธ)";
+        updateStatus("การเชื่อมต่อ AI ถูกปิด: "+t,"error");
+      }
+      stopSessionResources();
+    };
+  }catch(err){
+    log("Error: "+err.message);
+    updateStatus("เริ่มสายไม่สำเร็จ: "+err.message,"error");
+    stopSessionResources();
+  }
+}
+
+function stopSessionResources(){
+  if(cleaned) return; cleaned=true;
+  isCalling=false;
+  if(mediaRecorder&&mediaRecorder.state!=='inactive') mediaRecorder.stop();
+  stopPlayback();
+  if(timerId){ clearInterval(timerId); timerId=null; }
+  callStart=0; timerDiv.style.display='none';
+  if(workletNode){ workletNode.port.onmessage=null; workletNode.disconnect(); workletNode=null; }
+  if(inputAudioCtx){ inputAudioCtx.close(); inputAudioCtx=null; }
+  if(micStream){ micStream.getTracks().forEach(t=>t.stop()); micStream=null; }
+  if(audioCtx){ setTimeout(()=>{ const c=audioCtx; audioCtx=null; try{c.close();}catch(e){} },300); }
+  nextStartTime=0;
+  muteBtn.style.display="none"; muteBtn.classList.remove('on'); muteBtn.textContent='🎙️';
+  startBtn.style.display="block"; stopBtn.style.display="none";
+  startBtn.disabled=evaluating;
+  renderPersonas();
+  drawRegSummary();
+}
+
+function stopSession(){
+  isCalling=false;
+  if(ws&&ws.readyState<=WebSocket.OPEN) ws.close();
+  stopSessionResources();
+}
+
+// ===================== ประเมินแบบโค้ช (จุดแข็ง / จุดอ่อน / คำแนะนำ) =====================
+async function geminiGenerate(body){
+  const url=apiKey
+    ? `https://generativelanguage.googleapis.com/v1beta/models/${CONFIG.evalModel}:generateContent?key=${apiKey}`
+    : CONFIG.evalEndpoint;
+  const res=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+  if(!res.ok){ let msg=`HTTP ${res.status}`; try{ msg=(await res.json()).error?.message||msg; }catch(e){} throw new Error(msg); }
+  return res.json();
+}
+
+let lastMime=null;
+async function evaluateSessionWithAudio(mime){
+  if(!apiKey&&!liveToken) return;
+  lastMime=mime; $('retryBtn').style.display="none";
+  evaluating=true; startBtn.disabled=true;
+  updateStatus("กำลังวิเคราะห์ไฟล์เสียงเพื่อสรุปผลโค้ช...","evaluating");
+  const transcript=conversationTranscript.map(t=>`${t.role}: ${t.text}`).join("\n")||"(ไม่มี transcript)";
+  const P=personas[sessionPersona];
+  const promptText=`${P.evalPrompt||"ประเมินการโทรขอนัดหมายเข้าพบของตัวแทนประกันชีวิต"}
+
+ไฟล์เสียงที่แนบคือเสียงของ "ตัวแทน" ที่โทรขอนัดเข้าพบลูกค้า AI ชื่อ ${P.name} (${P.level}) ยึดไฟล์เสียงเป็นหลัก transcript ใช้ประกอบเท่านั้น
+นอกจากคะแนนรายข้อ ให้สรุปจุดแข็ง จุดอ่อน และคำแนะนำการโค้ชพร้อมตัวอย่างประโยคที่ควรพูดแทน
+result ให้ตอบว่า "ได้นัด" หรือ "ไม่ได้นัด" พร้อมวันเวลาที่นัดถ้ามี
+
+Transcript:
+${transcript}
+
+ตอบเป็น JSON ตาม schema เท่านั้น ใช้ภาษาไทย`;
+  try{
+    const data=await geminiGenerate({
+      contents:[{parts:[{text:promptText},{inlineData:{mimeType:(mime||"audio/webm").split(";")[0],data:employeeAudioBase64}}]}],
+      generationConfig:{
+        temperature:0.2, responseMimeType:"application/json",
+        responseSchema:{type:"OBJECT",properties:{
+          scores:{type:"ARRAY",items:{type:"OBJECT",properties:{item:{type:"STRING"},score:{type:"NUMBER"},max:{type:"NUMBER"},comment:{type:"STRING"}}}},
+          total:{type:"NUMBER"}, result:{type:"STRING"},
+          strengths:{type:"ARRAY",items:{type:"STRING"}},
+          improvements:{type:"ARRAY",items:{type:"STRING"}},
+          coaching:{type:"ARRAY",items:{type:"STRING"}}
+        },required:["strengths","improvements","coaching"]}
+      }
+    });
+    const raw=data.candidates?.[0]?.content?.parts?.[0]?.text;
+    if(!raw) throw new Error("ไม่ได้รับข้อมูลจาก Gemini");
+    const d=currentEvaluationData=JSON.parse(raw); const P=personas[sessionPersona];
+    d.strengths=d.strengths||[]; d.improvements=d.improvements||[]; d.coaching=d.coaching||[];
+    const mx=(P.qc||[]).reduce((t,c)=>t+(+c.score||0),0);
+    $('qcBox').innerHTML=`<div class="eval-title">📊 คะแนน ${d.total??"-"}${mx?" / "+mx:""} · ${d.result||""}</div><ul class="eval-list">${(d.scores||[]).map(x=>`<li>${x.item}: ${x.score}${x.max?"/"+x.max:""} ${x.comment?"– "+x.comment:""}</li>`).join("")}</ul>`;
+    fillList($('strengthsList'),d.strengths); fillList($('improvementsList'),d.improvements); fillList($('coachList'),d.coaching);
+    evalCard.style.display="block"; downloadBtn.style.display="block";
+    updateStatus("วิเคราะห์ผลโค้ชสำเร็จ!","active");
+  }catch(e){
+    log("Eval Error: "+e.message);
+    updateStatus("การวิเคราะห์ขัดข้อง ("+e.message+") กดปุ่มด้านล่างเพื่อลองใหม่ได้ ไฟล์เสียงยังอยู่","error");
+    $('retryBtn').style.display="block";
+  }finally{
+    evaluating=false; startBtn.disabled=isCalling;
+  }
+}
+
+downloadBtn.addEventListener('click',()=>{
+  const d=currentEvaluationData; if(!d) return;
+  const txt=`=== ผลประเมิน Agent โทรนัดหมาย ===\n`+
+   `ลูกค้า: ${personas[sessionPersona].name} (${personas[sessionPersona].tag}) ${personas[sessionPersona].level}\n`+
+   `วันที่: ${new Date().toLocaleString('th-TH')}\n\n`+
+   `[จุดแข็ง]\n- ${(d.strengths||[]).join('\n- ')}\n\n[จุดอ่อน]\n- ${(d.improvements||[]).join('\n- ')}\n\n`+
+   `[คำแนะนำการโค้ช]\n- ${(d.coaching||[]).join('\n- ')}\n\n`+
+   `[คะแนน] ${d.total??'-'} · ${d.result||''}\n- ${(d.scores||[]).map(x=>x.item+': '+x.score).join('\n- ')}\n`;
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([txt],{type:'text/plain;charset=utf-8'}));
+  a.download=`Coaching_Report_${Date.now()}.txt`; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+});
+
+$('retryBtn').addEventListener('click',()=>{ if(employeeAudioBase64&&!evaluating) evaluateSessionWithAudio(lastMime); });
+startBtn.addEventListener('click',startSession);
+stopBtn.addEventListener('click',stopSession);
+window.addEventListener('beforeunload',()=>{ if(ws) ws.close(); });
+function idleReg(){ renderForm(); }
+loadPersonas();
+</script>
+</body>
+</html>
